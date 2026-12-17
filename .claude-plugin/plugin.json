@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "drybag",
+  "displayName": "drybag",
+  "description": "Teaches your coding agent to set up and run drybag, which keeps your rules, notes, hooks and skills in a private overlay repository of your own and delivers them into your sessions with nothing tracked in the project: machine setup, attaching a repository, diagnosing an install, and sweeping the memory store. Needs the drybag CLI.",
+  "version": "0.8.0",
+  "author": {
+    "name": "dry-bag",
+    "url": "https://github.com/dry-bag"
+  },
+  "homepage": "https://github.com/dry-bag/drybag",
+  "repository": "https://github.com/dry-bag/drybag",
+  "documentationUrl": "https://github.com/dry-bag/drybag#readme",
+  "supportUrl": "https://github.com/dry-bag/drybag/issues",
+  "privacyPolicyUrl": "https://github.com/dry-bag/drybag/tree/directory#privacy",
+  "license": "MIT",
+  "keywords": [
+    "overlay",
+    "memory",
+    "sync",
+    "setup"
+  ]
+}
