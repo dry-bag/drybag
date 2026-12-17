@@ -508,6 +508,29 @@ is added to `PLUGIN_PATHS` in `scripts/plugin_tree.py`, or the plugin repository
    The alias resolves as any tag does; what is left to check is that it names the release, and
    the listing above is that check.
 
+10. **Sync the plugin directory's branch.** Anthropic's plugin directory reads neither the tag
+    nor `main`: it follows the `directory` branch, which holds a skill-only plugin
+    (`.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, the four skills under `skills/`,
+    `README.md`, `LICENSE`), because the directory takes only Markdown, text, JSON, YAML and images
+    from an organization that is not Verified, and the full plugin's hooks are code. Copy the skills
+    from the tag and set the branch's `version` to the new one, since a directory install is
+    offered an update only when it changes:
+
+    ```bash
+    git switch directory
+    git checkout vX.Y.Z -- skills/attach skills/doctor skills/memory-sweep skills/setup LICENSE
+    # a skill added to skills/ since the last release is added to this list and to README.md
+    # set "version": "X.Y.Z" in .claude-plugin/plugin.json
+    claude plugin validate --profile directory --strict .
+    git commit -am "chore: skill-only plugin for the Anthropic directory, from vX.Y.Z"
+    git push origin directory
+    git switch main
+    ```
+
+    The directory scans the new commit within about 6 hours, or at once with **Check for new
+    commits** on the plugin's page; if a passing version does not go live by itself, select
+    **Publish** there.
+
 ## 3. One-time setup
 
 **Trusted Publishing.** The workflow authenticates to PyPI with a short-lived OIDC token rather
