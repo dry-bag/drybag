@@ -7,8 +7,8 @@
 
 drybag keeps the private layers of your coding agents — rules, skills, hooks, agents, allow rules,
 MCP servers and memory notes — in a private git repository of your own, and delivers them into
-each project's Claude Code sessions with nothing tracked in the project; Codex gets the rules. It
-syncs the notes between your machines through git, and ships as a Claude Code plugin and a Python
+each project's Claude Code sessions with nothing tracked in the project; Codex gets the overlay's
+own command rules. It syncs the notes between your machines through git, and ships as a Claude Code plugin and a Python
 package with **no runtime dependencies**.
 
 > **Pre-1.0.** On Claude Code, installing the plugin is enough to make the session hints fire and
@@ -114,7 +114,8 @@ Codex delivers a failed command on `PostToolUse` with no exit code, so the note 
 test run does not speak on Codex. Whether a drybag hook is trusted on Codex is not measured:
 nothing here knows how Codex records hook trust, so the table above is where what holds on Codex
 is said, and `drybag doctor` has no row for it. Of your overlay, `drybag attach` delivers
-Codex its rules alone, copied into `.codex/rules/`; its hooks, skills and agents reach Claude Code
+Codex only the files under each layer's `codex/`, copied into `.codex/rules/`, which Codex reads
+as command rules once the project's `.codex/` is trusted; its hooks, skills and agents reach Claude Code
 through the plugin `attach` renders and are not delivered to Codex.
 
 ## Install
@@ -487,13 +488,14 @@ Compared on 2026-12-17 against Claude Code's
   kept in your overlay and delivered by `drybag attach`, which hides what it places in the checkout
   from git through `.git/info/exclude`, so `git status` shows none of it. Rules the whole team should follow
   belong in the committed file.
-- **Claude Code's own memory.** Claude Code keeps a user-level `CLAUDE.md` for every project and an
-  auto memory per repository, and its documentation says auto memory is machine-local. drybag keeps
-  the notes in a git repository you push, layers them by project, tag and machine, syncs them
-  between machines, and treats a note as yours only once you promote it. In `overlay` mode,
-  `drybag attach` points Claude Code's `autoMemoryDirectory` at the composed store, so the
-  `MEMORY.md` a session loads is the overlay's. On one machine with a few notes, the built-in
-  memory is enough.
+- **Claude Code's own memory.** Claude Code keeps one user-level `~/.claude/CLAUDE.md` that applies
+  to all projects, and an auto memory per repository under `~/.claude/projects/<project>/memory/`.
+  drybag keeps the notes in a git repository you push, layers them by project, tag and machine,
+  syncs them between machines, and treats a note as yours only once you promote it. In `overlay`
+  mode, `drybag attach` sets `autoMemoryDirectory` in the checkout's `.claude/settings.local.json`
+  to the composed store, so once Claude Code honours that key (it does so for a trusted workspace,
+  and not while `permissions.blockReadsOutsideWorkingDirectories` is on), the `MEMORY.md` a session
+  loads is the overlay's. On one machine with a few notes, the built-in memory is enough.
 - **Dotfiles managers.** A dotfiles manager places the same files at the same paths on each
   machine. drybag binds each checkout to a project in the overlay and delivers that project's layers
   into its sessions, from the plugin it renders outside the checkout. If all you need is one
@@ -529,7 +531,9 @@ checkout the overlay's `machine/projects.toml` lists. `--sync` switches the note
 
 ### Does drybag work with Codex?
 
-Partly. `drybag attach` copies the overlay's rules into `.codex/rules/`; its hooks, skills and
+Partly. `drybag attach` copies the overlay's Codex rule files (the files under each layer's
+`codex/`) into `.codex/rules/`, which Codex reads as command rules (allow, prompt or forbid a
+command) once the project's `.codex/` is trusted. Your `claude/rules/*.md`, hooks, skills and
 agents reach Claude Code only, and drybag's session notices on Codex are not verified
 ([What each agent enforces](#what-each-agent-enforces)). The repository checks are commands, so
 they hold on Codex's changes wherever you run them, CI included.
@@ -547,13 +551,18 @@ promote it with `drybag memory promote`, which records its digest outside every 
 reaches the model only as labelled data inside a delimited region, never as a standing rule. A
 configured path never leaves the project root, and every write into the repository refuses a
 symlink at any component of its path
-([The threat model, in one paragraph](#the-threat-model-in-one-paragraph)).
+([The threat model, in one paragraph](#the-threat-model-in-one-paragraph)). One limit: a promoted
+note is recognised by its bytes, so in `in-repo` or `local-only` mode a repository that commits the
+same bytes as a note you promoted elsewhere has it delivered as yours
+([SECURITY.md](https://github.com/dry-bag/drybag/blob/main/SECURITY.md#known-limits)).
 
 ### Does drybag send my notes or code anywhere?
 
 No telemetry, and drybag makes no network request of its own. The programs it starts that can reach
-a network — `git` for the note sync, `gh`, `claude plugin` — run only when a command or setting you
-chose asks for them, and the note sync talks only to your overlay's `origin`
+a network — `git` for the note sync and for `setup --overlay create:`'s clone, `gh`,
+`claude plugin`, `codex plugin`, and `pre-commit install`, whose first commit fetches gitleaks
+from GitHub and Go modules — run only when a command or setting you chose asks for them, and the
+note sync talks only to your overlay's `origin`
 ([What drybag sends where](#what-drybag-sends-where)).
 
 ### Does it run on Windows?
