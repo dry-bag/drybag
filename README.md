@@ -1,26 +1,24 @@
 # drybag
 
-Private layers for coding agents, delivered into their sessions with nothing tracked in the
-project. A plugin for Claude Code and one Python package with **no runtime dependencies**. On Codex,
-drybag's session notices are not verified ([what each agent enforces](#what-each-agent-enforces)).
+[![PyPI](https://img.shields.io/pypi/v/drybag)](https://pypi.org/project/drybag/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](#install)
+[![runs on: Linux | macOS](https://img.shields.io/badge/runs_on-Linux_%7C_macOS-blue)](#install)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/dry-bag/drybag/blob/main/LICENSE)
 
-> **Pre-1.0.** What ships: a private overlay of your own and the commands that deliver it, the
-> notes kept in it and synced between machines, a machine restored from it, the session hints, the
-> documentation and plan lints, the commit-attribution check, and `drybag doctor`, which reports on
-> the result. The hooks file that wires it into a session ships too, so on Claude Code installing
-> the plugin is enough to make the hints fire and the memory bundles arrive
-> ([what each agent enforces](#what-each-agent-enforces)). The first skills ship with them, and so
-> does one command meant for a machine rather than for you — `hook`, which dispatches one harness
-> event. **Not yet:** the memory MCP server, an importer for the notes
-> you already keep, a visual map of what an overlay delivers, and adapters for Cursor or Hermes —
-> each leaves this list in the change that ships it. The [Quickstart](#quickstart) shows the three
-> keys that are enough to start a project by hand.
+drybag keeps the private layers of your coding agents — rules, skills, hooks, agents, allow rules,
+MCP servers and memory notes — in a private git repository of your own, and delivers them into
+each project's Claude Code sessions with nothing tracked in the project; Codex gets the rules. It
+syncs the notes between your machines through git, and ships as a Claude Code plugin and a Python
+package with **no runtime dependencies**.
+
+> **Pre-1.0.** On Claude Code, installing the plugin is enough to make the session hints fire and
+> the memory bundles arrive; on Codex, drybag's session notices are not verified
+> ([what each agent enforces](#what-each-agent-enforces)). **Not yet:** the memory MCP server, an
+> importer for the notes you already keep, a visual map of what an overlay delivers, and adapters
+> for Cursor or Hermes — each leaves this list in the change that ships it. The
+> [Quickstart](#quickstart) shows the three keys that are enough to start a project by hand.
 > [docs/cli.md](https://github.com/dry-bag/drybag/blob/main/docs/cli.md) is the reference; the command list below is held
 > to the parser by a test, so it is complete for what ships.
-
-A machine that ran this project under its former name starts fresh: none of its old paths, files
-or variables is read, and [CHANGELOG.md](https://github.com/dry-bag/drybag/blob/main/CHANGELOG.md) lists what was renamed. The bug
-ledger and the code-free method skills left and are not published separately yet.
 
 ## What drybag does
 
@@ -154,6 +152,10 @@ or else uv's, both asked from `/` so that no repository file chooses the interpr
 macOS are supported and tested; Windows is not. The containment this
 project is built on uses `openat` with
 `O_NOFOLLOW` and `O_DIRECTORY`, which have no Windows equivalent.
+
+A machine that ran this project under its former name starts fresh: none of its old paths, files
+or variables is read, and [CHANGELOG.md](https://github.com/dry-bag/drybag/blob/main/CHANGELOG.md) lists what was renamed. The bug
+ledger and the code-free method skills left and are not published separately yet.
 
 ## Quickstart
 
@@ -474,6 +476,90 @@ language — never a harness tool's name — with the per-harness mapping in
 [skills/README.md](https://github.com/dry-bag/drybag/blob/main/skills/README.md), and every `drybag …` invocation in a skill is
 parsed against the real parser by a test. A wrapper written ahead of its command is listed in
 that test until the command ships; none is today.
+
+## How drybag compares
+
+Compared on 2026-12-17 against Claude Code's
+[memory documentation](https://code.claude.com/docs/en/memory) as published that day.
+
+- **A committed `CLAUDE.md` or `AGENTS.md`.** That file travels with the repository and every
+  collaborator gets it. drybag is for what stays yours: personal rules, notes, hooks and skills,
+  kept in your overlay and delivered by `drybag attach`, which hides what it places in the checkout
+  from git through `.git/info/exclude`, so `git status` shows none of it. Rules the whole team should follow
+  belong in the committed file.
+- **Claude Code's own memory.** Claude Code keeps a user-level `CLAUDE.md` for every project and an
+  auto memory per repository, and its documentation says auto memory is machine-local. drybag keeps
+  the notes in a git repository you push, layers them by project, tag and machine, syncs them
+  between machines, and treats a note as yours only once you promote it. In `overlay` mode,
+  `drybag attach` points Claude Code's `autoMemoryDirectory` at the composed store, so the
+  `MEMORY.md` a session loads is the overlay's. On one machine with a few notes, the built-in
+  memory is enough.
+- **Dotfiles managers.** A dotfiles manager places the same files at the same paths on each
+  machine. drybag binds each checkout to a project in the overlay and delivers that project's layers
+  into its sessions, from the plugin it renders outside the checkout. If all you need is one
+  `~/.claude` on every machine, a dotfiles manager is the simpler tool.
+- **Memory MCP servers.** These keep memories in a store an agent queries through MCP tools. drybag
+  keeps notes as Markdown files in git that you can read, diff and review, and delivers them at
+  session start; it has no MCP server of its own yet (it is on the **Not yet** list above).
+
+## FAQ
+
+### How do I keep private instructions for Claude Code out of my repository?
+
+Keep them in a drybag overlay. Your rules (`claude/rules/*.md`), skills, hooks, agents, allow rules
+and MCP servers live in a private repository of your own; `drybag attach` delivers them into the
+checkout's sessions, and it hides every path it places in the checkout from git through
+`.git/info/exclude`, so the project tracks none of it ([What it writes, and where](#what-it-writes-and-where)).
+`drybag detach` takes it back.
+
+### How do I sync Claude Code memory between machines?
+
+With the note sync. Keep the notes in an overlay (`mode = "overlay"` under `[memory]`) and set
+`[sync] enabled = true` in the machine file; `drybag setup --overlay` writes it for an overlay it
+renders or creates. Claude Code's session hooks then commit the overlay's notes, take in the other
+machines' and push your own through git. Only notes move, a `gitleaks` secret scan runs before
+every commit and push, and nothing is forced. It needs git 2.43 or newer and `gitleaks`
+([Note sync](https://github.com/dry-bag/drybag/blob/main/docs/cli.md#note-sync)).
+
+### How do I set up a new machine with my agent configuration?
+
+Run `drybag setup --restore --overlay <path>` on it: it runs the machine setup, then attaches every
+checkout the overlay's `machine/projects.toml` lists. `--sync` switches the note sync on, and
+`--yes` records the overlay's notes as reviewed on this machine.
+
+### Does drybag work with Codex?
+
+Partly. `drybag attach` copies the overlay's rules into `.codex/rules/`; its hooks, skills and
+agents reach Claude Code only, and drybag's session notices on Codex are not verified
+([What each agent enforces](#what-each-agent-enforces)). The repository checks are commands, so
+they hold on Codex's changes wherever you run them, CI included.
+
+### Does it work with Cursor or other coding agents?
+
+Not yet as a delivery target: adapters for Cursor or Hermes are on the **Not yet** list above. The
+documentation, plan and commit checks are plain commands, so they run in any shell or CI whatever
+agent made the change.
+
+### Is it safe to attach a repository I have not read?
+
+drybag treats a repository as untrusted input. A note a clone ships counts as yours only once you
+promote it with `drybag memory promote`, which records its digest outside every tree; until then it
+reaches the model only as labelled data inside a delimited region, never as a standing rule. A
+configured path never leaves the project root, and every write into the repository refuses a
+symlink at any component of its path
+([The threat model, in one paragraph](#the-threat-model-in-one-paragraph)).
+
+### Does drybag send my notes or code anywhere?
+
+No telemetry, and drybag makes no network request of its own. The programs it starts that can reach
+a network — `git` for the note sync, `gh`, `claude plugin` — run only when a command or setting you
+chose asks for them, and the note sync talks only to your overlay's `origin`
+([What drybag sends where](#what-drybag-sends-where)).
+
+### Does it run on Windows?
+
+No. Linux and macOS are supported and tested. The containment drybag is built on uses `openat` with
+`O_NOFOLLOW` and `O_DIRECTORY`, which have no Windows equivalent.
 
 ## Contributing
 
