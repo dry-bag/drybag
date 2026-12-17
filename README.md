@@ -13,10 +13,10 @@ package with **no runtime dependencies**.
 
 > **Pre-1.0.** On Claude Code, installing the plugin is enough to make the session hints fire and
 > the memory bundles arrive; on Codex, drybag's session notices are not verified
-> ([what each agent enforces](#what-each-agent-enforces)). **Not yet:** the memory MCP server, an
-> importer for the notes you already keep, a visual map of what an overlay delivers, and adapters
-> for Cursor or Hermes — each leaves this list in the change that ships it. The
-> [Quickstart](#quickstart) shows the three keys that are enough to start a project by hand.
+> ([what each agent enforces](#what-each-agent-enforces)).
+> **Not yet:** the memory MCP server, an importer for the notes
+> you already keep, a visual map of what an overlay delivers, and adapters for Cursor or Hermes —
+> each leaves this list in the change that ships it. The [Quickstart](#quickstart) shows the three keys that are enough to start a project by hand.
 > [docs/cli.md](https://github.com/dry-bag/drybag/blob/main/docs/cli.md) is the reference; the command list below is held
 > to the parser by a test, so it is complete for what ships.
 
