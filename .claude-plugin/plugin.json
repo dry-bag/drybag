@@ -3,7 +3,7 @@
   "name": "drybag",
   "displayName": "drybag",
   "description": "Teaches your coding agent to set up and run drybag, which keeps your rules, notes, hooks and skills in a private overlay repository of your own and delivers them into your sessions with nothing tracked in the project: machine setup, attaching a repository, diagnosing an install, and sweeping the memory store. Needs the drybag CLI.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "author": {
     "name": "dry-bag",
     "url": "https://github.com/dry-bag"
