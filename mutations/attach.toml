@@ -610,13 +610,13 @@ reddens = [
 name = "detach finds the exclude block after it has withdrawn the settings"
 file = "src/drybag/attach/write.py"
 before = """    hidden = exclude.withdrawn_block(root)
-    settings = _planned_settings(root, recorded, held)
+    settings = _planned_settings(root, recorded, held, load or ())
     # What the main checkout's settings file names, which decides each `claude plugin` call: read
     # here, so a file that cannot be read refuses while nothing is withdrawn.
     plugin = None if main is None else (id, main, _plugin_keys(main))
     _refuse_unwithdrawable(root, recorded, settings)
     allow_removed = _withdraw_settings(root, settings)"""
-after = """    settings = _planned_settings(root, recorded, held)
+after = """    settings = _planned_settings(root, recorded, held, load or ())
     # What the main checkout's settings file names, which decides each `claude plugin` call: read
     # here, so a file that cannot be read refuses while nothing is withdrawn.
     plugin = None if main is None else (id, main, _plugin_keys(main))
@@ -1986,8 +1986,8 @@ reddens = [
 [[mutation]]
 name = "attach --check says no note of the plates"
 file = "src/drybag/attach/check.py"
-before = "    for note in (*binding.plate_notes, *planned.mcp_notes):"
-after = "    for note in planned.mcp_notes:"
+before = "    for note in (*binding.plate_notes, *planned.mcp_notes, *planned.load.notes):"
+after = "    for note in (*planned.mcp_notes, *planned.load.notes):"
 reddens = [
   "tests/attach/test_commands.py::test_attach_and_check_say_a_bad_machines_directory_and_a_bad_machine_name[command1]",
 ]
@@ -2063,8 +2063,8 @@ reddens = [
 [[mutation]]
 name = "detach takes no deny entry out of the settings file"
 file = "src/drybag/attach/write.py"
-before = '''settings = _planned_settings(root, recorded, held)'''
-after = '''settings = _planned_settings(root, recorded, replace(held, deny=()))'''
+before = '''settings = _planned_settings(root, recorded, held, load or ())'''
+after = '''settings = _planned_settings(root, recorded, replace(held, deny=()), load or ())'''
 reddens = [
   "tests/attach/test_detach.py::test_detach_removes_the_deny_entries_and_the_mcp_ledger",
 ]
@@ -2117,7 +2117,7 @@ reddens = ["tests/attach/test_detach.py::test_detach_keeps_a_damaged_mcp_ledger_
 [[mutation]]
 name = "detach with no attach.json leaves the MCP ledger an older detach left"
 file = "src/drybag/attach/write.py"
-before = "        if not (held.deny or held.mcp or held.allow is not None):"
+before = "        if not (held.deny or held.mcp or held.allow is not None or load):"
 after = "        if True:"
 reddens = ["tests/attach/test_detach.py::test_detach_settles_the_mcp_ledger_an_older_detach_left"]
 
