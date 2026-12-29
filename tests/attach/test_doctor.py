@@ -1153,3 +1153,9 @@ def test_doctor_names_what_is_kept_from_loading_and_what_attach_has_yet_to_chang
     row = _mcp_row(tmp_path, root)
     assert (row.status, row.remedy) == (WARN, RERUN), row
     assert "`attach` has yet to let load again: skillOverrides (tidy)" in row.detail
+    _load_file(tmp_path / "overlay", {"tidy": "Off"})
+    row = _mcp_row(tmp_path, root)
+    assert (row.status, row.remedy) == (
+        WARN,
+        attach_doctor.LOAD_REPAIR.format(command="drybag attach"),
+    ), row

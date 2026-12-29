@@ -29,6 +29,8 @@ def home() -> Path:
     claude = home / ".claude"
     for skill in ("tidy", "graph", "synced"):
         (claude / "skills" / skill).mkdir(parents=True)
+        if skill != "synced":
+            (claude / "skills" / skill / "SKILL.md").write_text("", "utf-8")
     plugins = {"a@m": True, "b@m": True, "gone@m": False, "drybag@drybag": True}
     (claude / "settings.json").write_text(json.dumps({"enabledPlugins": plugins}), "utf-8")
     return home
@@ -84,10 +86,10 @@ def test_drybags_own_plugin_goes_only_by_name(tmp_path: Path, home: Path) -> Non
     assert settings(fold_load([named]), home) == (("enabledPlugins", "drybag@drybag"),)
 
 
-def test_a_value_the_file_does_not_take_is_a_note_and_skipped(tmp_path: Path, home: Path) -> None:
+def test_a_value_the_file_does_not_take_is_a_note_and_nothing_changes(tmp_path: Path) -> None:
     body = {"plugins": {"a@m": False}, "skills": "off", "rules": "Off", "hooks": "off"}
     fold = fold_load([_plate(tmp_path, "one", body)])
-    assert (settings(fold, home), len(fold.notes), fold.usable) == ((), 4, True)
+    assert (len(fold.notes), fold.usable) == (4, False)
 
 
 def test_attach_writes_every_switch_and_detach_leaves_what_was_there(
@@ -150,9 +152,13 @@ def test_an_entry_the_owner_changed_since_is_theirs(tmp_path: Path, home: Path) 
     root, store, machine = _attachable(tmp_path)
     _load(store, {"plugins": {"a@m": "off"}})
     attach(root, store=store, machine=machine, runner=Recorder())
-    (root / SETTINGS).write_text(json.dumps({"enabledPlugins": {"a@m": True}}), "utf-8")
+    # Once theirs it stays theirs, back at drybag's own value too.
+    for value in (True, False):
+        (root / SETTINGS).write_text(json.dumps({"enabledPlugins": {"a@m": value}}), "utf-8")
+        attach(root, store=store, machine=machine, runner=Recorder())
+        assert read_load_ledger(root) == ()
     detach(root, runner=Recorder())
-    assert _loading(root, home) == {"enabledPlugins": {"a@m": True}}
+    assert _loading(root, home) == {"enabledPlugins": {"a@m": False}}
 
 
 def test_an_entry_is_recorded_before_the_settings_file_holds_it(
@@ -173,18 +179,20 @@ def test_an_entry_is_recorded_before_the_settings_file_holds_it(
     assert read_load_ledger(root) == (("skillOverrides", "tidy"),)
 
 
-@pytest.mark.parametrize("fault", ["plate", "user-settings"])
+@pytest.mark.parametrize("fault", ["plate", "misspelt", "user-settings"])
 def test_a_file_that_cannot_be_read_changes_nothing(tmp_path: Path, home: Path, fault: str) -> None:
     root, store, machine = _attachable(tmp_path)
     _load(store, EVERYTHING)
     attach(root, store=store, machine=machine, runner=Recorder())
     if fault == "plate":
         _load(store, "<<<<<<< ours")
+    elif fault == "misspelt":
+        _load(store, {"plugins": {"*": "Off"}})
     else:
         (home / ".claude" / "settings.json").write_text("{", "utf-8")
     attached = attach(root, store=store, machine=machine, runner=Recorder())
     assert _loading(root, home) == _whole(home)
-    assert any("cannot be read" in note for note in attached.notes)
+    assert any("so nothing changes in" in note for note in attached.notes)
     detach(root, runner=Recorder())
     assert _loading(root, home) == {}
 

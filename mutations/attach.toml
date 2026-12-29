@@ -2545,7 +2545,7 @@ reddens = [
 [[mutation]]
 name = "attach records a load entry the owner wrote as its own"
 file = "src/drybag/attach/load.py"
-before = """    record = tuple(entry for entry in wanted if entry in held or entry in add)"""
+before = """    record = tuple(e for e in wanted if e in add or (e in held and _ours(raw, e)))"""
 after = """    record = tuple(wanted)"""
 reddens = ["tests/attach/test_load.py::test_an_entry_the_owner_wrote_is_never_changed_or_taken_back"]
 

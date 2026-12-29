@@ -11,8 +11,8 @@ the machine owner's `~/.claude/settings.json` and `~/.claude/skills/`; a plugin 
 later is a difference `doctor` names and the next `attach` writes. drybag's own plugin is no part of
 `"*"`, since the overlay's rules and hooks reach a session through it.
 
-This saves context and guards nothing, so every fault is a note, and one that leaves the fold in
-doubt changes nothing.
+This saves context and guards nothing, so every fault is a note, and nothing changes until it is
+mended.
 
 An entry is a settings key and, in an object or a list, the name it holds there. The ledger records
 the entries `attach` added, and only those are taken back, each only while it holds drybag's value.
@@ -51,8 +51,8 @@ WHOLE: dict[str, object] = {SYNCED_PLUGINS: False, SYNCED_SKILLS: False, BUNDLED
 
 # drybag's own plugin, whichever marketplace it came from.
 OWN_PLUGIN = "drybag@"
-# Where claude.ai's skills are kept beside the user's own; `syncClaudeAiSkills` cuts those.
-SYNCED_DIRECTORY = "synced"
+# What makes a directory a skill: `synced/` and `.trash/`, beside the user's own, hold none.
+SKILL_FILE = "SKILL.md"
 
 Entry = tuple[str, str]
 
@@ -60,7 +60,14 @@ UNUSABLE = (
     "{path} cannot be read as a JSON object, so nothing changes in which plugins, skills and "
     "global rules load until it can"
 )
-BAD_VALUE = '{path}: {name} is not "off" or "on", or is no key this file takes; it is skipped'
+BAD_VALUE = (
+    '{path}: {name} is not "off" or "on", or is no key this file takes, so nothing changes in '
+    "which plugins, skills and global rules load until it is"
+)
+UNLISTED = (
+    "the plugins or the skills under {path} cannot be read, so nothing changes in which plugins, "
+    "skills and global rules load until they can"
+)
 BAD_LEDGER = (
     f"{LOAD_LEDGER_NAME} is not a ledger this drybag can read, so nothing changes in which "
     "plugins, skills and global rules load: repair it, or remove it once you have taken back by "
@@ -97,12 +104,14 @@ def fold_load(plates: Sequence[Plate]) -> LoadFold:
             named = value if section in (PLUGINS, SKILLS) else {section: value}
             if section not in (PLUGINS, SKILLS, RULES) or not isinstance(named, dict):
                 notes.append(BAD_VALUE.format(path=shown, name=quoted(section)))
+                usable = False
                 continue
             for name, state in named.items():
                 if state in (OFF, ON):
                     states[section, name] = state == ON
                 else:
                     notes.append(BAD_VALUE.format(path=shown, name=quoted(name)))
+                    usable = False
     return LoadFold(states, tuple(notes), usable)
 
 
@@ -124,7 +133,7 @@ def _user_skills(claude: Path) -> list[str]:
         names = os.listdir(skills)
     except FileNotFoundError:
         return []
-    return [name for name in names if name != SYNCED_DIRECTORY and fsops.is_dir(skills / name)]
+    return [name for name in names if fsops.is_file(skills / name / SKILL_FILE)]
 
 
 def settings(fold: LoadFold, home: Path) -> tuple[Entry, ...]:
@@ -154,6 +163,8 @@ class LoadChange:
     withdraw: tuple[Entry, ...] = ()
     record: tuple[Entry, ...] = ()
     notes: tuple[str, ...] = ()
+    # A file could not be read, so what the overlay asks for is not known and nothing changes.
+    stuck: bool = False
 
 
 def _present(raw: dict[str, Any], entry: Entry) -> bool:
@@ -181,7 +192,7 @@ def change(raw: dict[str, Any], wanted: Collection[Entry], held: Collection[Entr
     says otherwise."""
     add = tuple(entry for entry in wanted if not _present(raw, entry))
     withdraw = tuple(entry for entry in held if entry not in wanted and _ours(raw, entry))
-    record = tuple(entry for entry in wanted if entry in held or entry in add)
+    record = tuple(e for e in wanted if e in add or (e in held and _ours(raw, e)))
     against = [entry for entry in wanted if _present(raw, entry) and not _ours(raw, entry)]
     notes = (OWNERS.format(entries=said(against)),) if against else ()
     return LoadChange(add, withdraw, record, notes)
@@ -264,13 +275,13 @@ def planned_load(
     `attach`, `attach --check` and `doctor` cannot disagree. A fault in any changes nothing."""
     fold = fold_load(plates)
     if held is None:
-        return LoadChange(notes=(*fold.notes, BAD_LEDGER))
+        return LoadChange(notes=(*fold.notes, BAD_LEDGER), stuck=True)
     if not fold.usable or home is None:
-        return LoadChange(record=held, notes=fold.notes)
+        return LoadChange(record=held, notes=fold.notes, stuck=True)
     try:
         wanted = settings(fold, home)
     except (OSError, ValueError):
-        unread = UNUSABLE.format(path=quoted(str(home / ".claude" / "settings.json")))
-        return LoadChange(record=held, notes=(*fold.notes, unread))
+        unread = UNLISTED.format(path=quoted(str(home / ".claude")))
+        return LoadChange(record=held, notes=(*fold.notes, unread), stuck=True)
     made = change(raw, wanted, held)
     return LoadChange(made.add, made.withdraw, made.record, (*fold.notes, *made.notes))

@@ -122,6 +122,7 @@ from drybag.attach.render import write as write_render
 from drybag.binding import (
     LEDGER_FILE,
     LEDGER_NAME,
+    LOAD_LEDGER_NAME,
     MCP_LEDGER_FILE,
     MCP_LEDGER_NAME,
     bound_project,
@@ -1704,7 +1705,7 @@ def _take_back_mcp(root: Path, held: McpLedger, runner: Runner) -> tuple[str, ..
 # ledger whose servers and deny entries it then took back.
 OLDER_DETACH = (
     f"{LEDGER_NAME} is not there, as an older drybag's `detach` leaves it; what {MCP_LEDGER_NAME} "
-    "recorded was taken back"
+    f"and {LOAD_LEDGER_NAME} recorded was taken back"
 )
 
 

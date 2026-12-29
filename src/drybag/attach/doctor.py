@@ -682,6 +682,9 @@ def _mcp(bound: Binding, recorded: McpLedger) -> list[_Finding]:
     return [_Finding(WARN if remedy else OK, "; ".join(said), remedy)]
 
 
+LOAD_REPAIR: Final = "mend what the row says cannot be read, then run `{command}`"
+
+
 def _load(bound: Binding, main: Path) -> list[_Finding]:
     """What the overlay keeps Claude Code from loading here, as the settings file and the ledger
     hold it, and what `attach` has yet to change, a plugin or skill installed since among it."""
@@ -709,7 +712,9 @@ def _load(bound: Binding, main: Path) -> list[_Finding]:
         return []
     pending = made.add or made.withdraw
     remedy = f"run `{ATTACH_COMMAND}`" if pending else ""
-    return [_Finding(WARN if pending else OK, "; ".join(clauses), remedy)]
+    if made.stuck:
+        remedy = LOAD_REPAIR.format(command=ATTACH_COMMAND)
+    return [_Finding(WARN if remedy else OK, "; ".join(clauses), remedy)]
 
 
 def _owner(context: Context) -> Path:

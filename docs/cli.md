@@ -1295,7 +1295,7 @@ main checkout's `.claude/settings.local.json`:
 | a plugin `"off"` | `enabledPlugins`: `"<name>@<marketplace>": false` |
 | plugins `"*": "off"` | that for each plugin `~/.claude/settings.json` enables and no plate switches on, drybag's own aside, and `syncClaudeAiPlugins: false` |
 | a skill `"off"` | `skillOverrides`: `"<name>": "off"` |
-| skills `"*": "off"` | that for each directory of `~/.claude/skills/` no plate switches on, `syncClaudeAiSkills: false` and `disableBundledSkills: true` |
+| skills `"*": "off"` | that for each skill of `~/.claude/skills/` no plate switches on, `syncClaudeAiSkills: false` and `disableBundledSkills: true` |
 | rules `"off"` | `claudeMdExcludes`: the paths of `~/.claude/CLAUDE.md` and `~/.claude/rules/**` |
 
 Neither `enabledPlugins` nor `skillOverrides` takes a wildcard, so `"*"` is written out name by
@@ -1309,8 +1309,9 @@ plugin's skills go with the plugin, never through `skills`.
 The file is merged as for the MCP servers: an entry already there is yours, is left as it is, and is
 said where it says otherwise; the entries `attach` added are recorded in `drybag/attach-load.json`
 in the git common directory before the settings file holds them, and a re-attach whose overlay no
-longer asks for them, or `detach`, takes back only those. A `load.json` or `~/.claude/settings.json`
-that cannot be read, or a ledger this drybag cannot read, is said and changes nothing. `--json` has
+longer asks for them, or `detach`, takes back only those. One you then change by hand is yours. A
+`load.json` that cannot be read or holds any other key or value, a `~/.claude` whose plugins or
+skills cannot be read, and a ledger this drybag cannot read are said and change nothing. `--json` has
 `load_off` and `load_back`, under `--check` too, and the lines say `kept from loading` and `loads
 again`. This saves context and is no guard.
 
@@ -1981,9 +1982,9 @@ checkout is the main one (`git worktree list`), whose settings file the binding'
 common and its own git directory), which the `memory` row asks to read the main checkout's settings
 file a linked worktree reads too, whether a path `attach` placed is tracked (`git ls-files`) or ignored (`git check-ignore`) and whether a
 tracked file names the delivery (`git grep`), which the binding's row asks of a bound checkout, and the
-binding's common directory twice more, which the binding's row asks to read the overlay's tag layers
-and the MCP ledger. Seventeen of those are measured on a green attached installation whose machine
-file switches the note sync on, as `setup --overlay` does for an overlay it makes — the wrapper probe and sixteen
+binding's common directory three times more, which the binding's row asks to read the overlay's tag layers,
+the MCP ledger and the load ledger. Eighteen of those are measured on a green attached installation whose machine
+file switches the note sync on, as `setup --overlay` does for an overlay it makes — the wrapper probe and seventeen
 `git` questions, the `sync` row's `git version` among them — and not one of them leaves this
 machine. The `git` questions are `gitenv`'s five seconds each, and the wrapper probe is this
 area's own thirty seconds. The `sync` row's `git version`, of the overlay's `git`, is bounded at
@@ -2075,7 +2076,7 @@ is still in place.
 
 It names the plugins, skills and global rules a `claude/load.json` keeps from loading too, and one
 `attach` has yet to switch off or let load again, a plugin enabled since the last `attach` among
-them, is a warning whose remedy is `attach`.
+them, is a warning whose remedy is `attach`; so is a file under which `attach` changes nothing.
 
 **Eight of the fourteen have a `skip` arm — eighteen arms between them, every one on a state of
 this machine or this repository.** A `skip` is **not** a finding and never reaches the exit code, so
