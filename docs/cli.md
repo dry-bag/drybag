@@ -548,6 +548,10 @@ the paths the last `attach` placed that a `.gitignore` now re-includes, so `git 
 them, and says that count, never the names, which `drybag doctor`'s `attached` row gives. A hint
 that refuses nothing; it reads the ledger, so the mode decides nothing, and on a `compact` it asks no `git`.
 
+**`overlay-connectors-off`**, a `SessionStart` handler of the same area, says in one line which claude.ai
+connectors the overlay switches off for the bound project and the file that turns one on. It speaks on
+every event the matcher covers, as the standing rules do, and never where none is off.
+
 ## Note sync
 
 A machine whose machine file says `[sync] enabled = true` commits the overlay's notes, takes in the
@@ -1337,6 +1341,46 @@ plugins and two of its skills stay; and what the desktop app adds to its session
 Claude Code's documentation says `syncClaudeAiSkills: false` can move skills already downloaded to
 `~/.claude/skills/.trash/`, from where another project's session downloads them again; none moved in
 the runs above.
+
+**The claude.ai connectors a project keeps: `connectors` in `claude/mcp.json`.** Name each connector
+once, in *common/* say, and let a project keep the ones it needs:
+
+```json
+{"connectors": {"Tracker": {"names": ["claude.ai Tracker"], "ids": ["<id>", "<id>"]}, "Mail": {"ids": ["<id>"]}}}
+```
+
+```json
+{"connectors": {"*": "off", "Tracker": "on"}}
+```
+
+An object says what a connector is and switches nothing; `"off"`, `"on"` and `"*"`, which stands for
+every connector the plates name and no plate switches, do. The last plate's word wins, for the object
+and for the state apart. `names` are the names the command line shows (`claude mcp list`;
+`claude.ai <key>` where the object gives none), `ids` the ids in the desktop app's tool names
+(`mcp__<id>__<tool>`): one for each account you sign in with, and a new one after you reconnect. The
+two ways to run Claude Code take different entries, so **attach writes** both in the main checkout's
+`.claude/settings.local.json`, and takes back only its own. Measured on 2.1.358 (2026-12-29), one
+connector for each cell:
+
+| Entry | Command line | Desktop app |
+|---|---|---|
+| `deniedMcpServers`: `{"serverName": "claude.ai <name>"}`, from `names` | gone | no effect |
+| `permissions.deny`: `mcp__<id>`, from `ids` | not measured | its tools are gone; its server instructions still load |
+
+The rules for the ids are recorded in `drybag/attach-load.json`, as the switches above are, and the
+names in `drybag/attach-mcp.json`. Any other value under `connectors` is said, and no connector and no
+MCP server changes until it is mended. Neither entry takes a wildcard, so what no plate names stays on:
+
+- a connector with no `ids` stays on in the desktop app, which `attach` and `doctor` say;
+- a connector added on claude.ai later stays on until a plate names it. `attach` and `doctor` name those the
+  command line has reached on this machine, as `~/.claude.json` lists them, over every account you have used;
+- by that list they also name a connector you switch on that the command line never reached. It cannot say
+  that the account signed in now lacks one, or that an id is out of date: a session can, from the
+  tools it holds, and `overlay-connectors-off` asks it to.
+
+With `"*": "off"` under `mcpServers` the command line loads no connector, one switched on here included,
+since its allowlist takes none by name; `attach` and `doctor` say so. drybag connects nothing and changes nothing
+for the account.
 
 **A second clone attaches on its own.** A second clone of the same repository (not a linked
 worktree, which shares the main checkout's) has a git common directory of its own, so `attach`

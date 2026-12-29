@@ -222,6 +222,22 @@ def _standing_rules(event: HookEvent, session: SessionConfig) -> HookResult:
         return HookResult()
 
 
+def _connectors_off(event: HookEvent, session: SessionConfig) -> HookResult:
+    """The claude.ai connectors the overlay switches off here, in one line
+    (`attach.connectors.off_line`), said and read as `_standing_rules` is. The names come out of
+    the overlay, so they are the owner's own."""
+    if event.project_root is None:
+        return HookResult()
+    try:
+        from drybag.attach.connectors import off_line
+        from drybag.attach.rules import bound_plates
+
+        return HookResult(context=off_line(bound_plates(event.project_root)))
+    # An open handler never costs a session, as `_overlay_status` says.
+    except Exception:
+        return HookResult()
+
+
 def _scoped_rules(event: HookEvent, session: SessionConfig) -> HookResult:
     """The bound overlay's path-scoped rules for the file a `Read`, `Edit` or `Write` touched,
     once per file per session (`attach.rules`); nothing on any other tool."""
@@ -291,5 +307,6 @@ def register() -> list[Handler]:
             once_key="overlay-placed-shown",
         ),
         Handler(name="overlay-rules", event="SessionStart", run=_standing_rules),
+        Handler(name="overlay-connectors-off", event="SessionStart", run=_connectors_off),
         Handler(name="overlay-path-rules", event="PostToolUse", run=_scoped_rules),
     ]

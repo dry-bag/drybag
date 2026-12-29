@@ -2583,3 +2583,31 @@ file = "src/drybag/attach/write.py"
 before = """        loaded = load_change(raw, (), load)"""
 after = """        loaded = LoadChange()"""
 reddens = ["tests/attach/test_load.py::test_attach_writes_every_switch_and_detach_leaves_what_was_there"]
+
+[[mutation]]
+name = "a connector switched off keeps its tools in the desktop app"
+file = "src/drybag/attach/connectors.py"
+before = """        return tuple(id for name in self.off for id in self._of(name).ids)"""
+after = """        return ()"""
+reddens = ["tests/attach/test_connectors.py::test_attach_denies_names_and_ids_and_detach_leaves_what_was_there"]
+
+[[mutation]]
+name = "every other connector off takes a wanted one too"
+file = "src/drybag/attach/connectors.py"
+before = """        off |= {name: rest_plate for name in known if name not in states}"""
+after = """        off |= {name: rest_plate for name in known}"""
+reddens = ["tests/attach/test_connectors.py::test_a_project_keeps_only_the_connectors_it_switches_on"]
+
+[[mutation]]
+name = "a connectors fault takes back the rules that stand"
+file = "src/drybag/attach/load.py"
+before = """        rules = {entry for entry in held if entry[0] == DENIALS}"""
+after = """        rules = set()"""
+reddens = ["tests/attach/test_connectors.py::test_a_file_that_cannot_be_read_keeps_the_rules_that_stand"]
+
+[[mutation]]
+name = "a permissions.deny of another shape is taken for an empty one"
+file = "src/drybag/attach/load.py"
+before = """        return (denied := _denied(raw)) is None or name in denied"""
+after = """        return name in (_denied(raw) or [])"""
+reddens = ["tests/attach/test_connectors.py::test_a_deny_list_of_another_shape_is_left"]
