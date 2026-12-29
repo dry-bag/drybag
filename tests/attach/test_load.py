@@ -152,7 +152,13 @@ def test_an_entry_the_owner_changed_since_is_theirs(tmp_path: Path, home: Path) 
     root, store, machine = _attachable(tmp_path)
     _load(store, {"plugins": {"a@m": "off"}})
     attach(root, store=store, machine=machine, runner=Recorder())
+    changed = json.dumps({"enabledPlugins": {"a@m": True}})
+    (root / SETTINGS).write_text(changed, "utf-8")
+    detach(root, runner=Recorder())
+    assert _loading(root, home) == {"enabledPlugins": {"a@m": True}}
     # Once theirs it stays theirs, back at drybag's own value too.
+    (root / SETTINGS).unlink()
+    attach(root, store=store, machine=machine, runner=Recorder())
     for value in (True, False):
         (root / SETTINGS).write_text(json.dumps({"enabledPlugins": {"a@m": value}}), "utf-8")
         attach(root, store=store, machine=machine, runner=Recorder())
