@@ -39,6 +39,8 @@ package that names a harness is pardoned there, each pardon by one of these item
   and `detach` names `claude mcp` where it could not take one back.
 - `attach` keeps plugins, skills and the user's global rules from loading with Claude Code's
   settings keys, in `attach.load`, which reads `~/.claude/settings.json` and `~/.claude/skills/`.
+- The claude.ai connectors a project keeps, by Claude Code's names for them and by what
+  `~/.claude.json` says its command line has reached, are read in `attach.connectors`.
 - The overlay spells each harness's half by name: `common/claude` and `common/codex`
   (`overlay.layout`, re-exported by `overlay.api`), and the per-project `claude` and `codex`
   directories, `.codex/rules` and the directories it creates in a project, which `attach` reads

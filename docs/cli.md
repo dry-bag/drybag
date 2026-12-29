@@ -1313,7 +1313,8 @@ plugin's skills go with the plugin, never through `skills`.
 The file is merged as for the MCP servers: an entry already there is yours, is left as it is, and is
 said where it says otherwise; the entries `attach` added are recorded in `drybag/attach-load.json`
 in the git common directory before the settings file holds them, and a re-attach whose overlay no
-longer asks for them, or `detach`, takes back only those. One you then change by hand is yours. A
+longer asks for them, or `detach`, takes back only those, each while it holds drybag's value: one you
+change by hand is yours, unless you put that same value back before the next `attach`. A
 `load.json` that cannot be read or holds any other key or value, a `~/.claude` whose plugins or
 skills cannot be read, and a ledger this drybag cannot read are said and change nothing. `--json` has
 `load_off` and `load_back`, under `--check` too, and the lines say `kept from loading` and `loads
