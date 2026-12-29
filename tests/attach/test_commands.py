@@ -1258,3 +1258,28 @@ def test_attach_and_detach_screens_name_each_server_and_deny_entry(
         "MCP allowlist taken back",
     ]
     assert runner.local == set()
+
+
+def test_the_screen_names_what_is_kept_from_loading_and_what_loads_again(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, store = _project_and_store(tmp_path, recorded=None, origin="git@example.com:o/p.git")
+    machine = _machine(tmp_path, overlay=store.parents[2])
+    _recorded(monkeypatch)
+    path = store.parents[2] / "common" / "claude" / "load.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    def said(skills: dict[str, str], *flags: str) -> list[str]:
+        path.write_text(json.dumps({"skills": skills}), encoding="utf-8")
+        assert invoke([*flags, *_flags(root, store, machine)]) == 0
+        lines = capsys.readouterr().out.splitlines()
+        return [line for line in lines if "load" in line]
+
+    tidy = "skillOverrides (tidy)"
+    assert said({"tidy": "off"}, "attach", "--check") == [f"would be kept from loading: {tidy}"]
+    assert said({"tidy": "off"}, "attach") == [f"kept from loading: {tidy}"]
+    assert said({}, "attach", "--check") == [f"would load again: {tidy}"]
+    assert said({}, "attach") == [f"loads again: {tidy}"]
+    said({"tidy": "off"}, "attach")
+    assert invoke(["detach", "--root", str(root)]) == 0
+    assert f"loads again: {tidy}" in capsys.readouterr().out.splitlines()

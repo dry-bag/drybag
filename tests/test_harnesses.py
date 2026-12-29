@@ -270,6 +270,7 @@ LISTED = {
             "`MCP_ADD_JSON_LOCAL` and `MCP_REMOVE_LOCAL`",
         ),
     ),
+    ("src/drybag/attach/load.py", "claude"): (3, "in `attach.load`"),
     ("src/drybag/overlay/layout.py", "claude"): (1, "(`overlay.layout`"),
     ("src/drybag/overlay/layout.py", "codex"): (1, "(`overlay.layout`"),
     ("src/drybag/overlay/api.py", "claude"): (1, "re-exported by `overlay.api`"),

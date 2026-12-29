@@ -120,13 +120,13 @@ through the plugin `attach` renders and are not delivered to Codex.
 
 ## Install
 
-**Released as 0.8.0.** The plugin form below takes that release's tag. `uv tool install
+**Released as 0.9.0.** The plugin form below takes that release's tag. `uv tool install
 drybag` names no version, so it installs the newest release on PyPI:
 
 As a Claude Code plugin:
 
 ```
-/plugin marketplace add dry-bag/drybag@v0.8.0
+/plugin marketplace add dry-bag/drybag@v0.9.0
 /plugin install drybag@drybag
 ```
 
@@ -166,7 +166,7 @@ of them, annotated.
 
 ```toml
 [drybag]
-version = "0.8.0"
+version = "0.9.0"
 
 [project]
 name = "widget"          # one lowercase path segment
@@ -231,9 +231,10 @@ drybag writes files. Being specific about which is the point of this section.
 | `${CLAUDE_PLUGIN_DATA}/drybag/` | Once-per-session markers and the hook diagnostics log. Deleted with the plugin | the hook dispatcher |
 | `.git/drybag/attach.json` (in the git common directory every worktree shares) | What `attach` added to this repository, so `detach` can take exactly that back. A branch cannot write it | `drybag attach` |
 | `.git/drybag/attach-mcp.json` (beside it) | The overlay's MCP servers `attach` added and the names it denied, by name and digest, so a re-attach and `detach` take back only those | `drybag attach` |
+| `.git/drybag/attach-load.json` (beside it) | The plugins, skills and global rules `attach` switched off for this repository, so a re-attach and `detach` take back only those | `drybag attach` |
 | `.git/info/exclude` (the exclude file every worktree shares) | A block between `# drybag:attach:begin` and `# drybag:attach:end`, one line per path `attach` placed that your own excludes do not already hide; `detach` gives the file back byte for byte | `drybag attach` |
 | `.codex/rules/<name>` (in the main checkout) | A copy of each Codex rule file of the overlay, only where nothing is or the ledger records `attach`'s own copy; `detach` removes a copy that still holds those bytes | `drybag attach` |
-| `.claude/settings.local.json` (in the main checkout) | The overlay's allow rules, a `deniedMcpServers` entry per MCP server it switches off, `autoMemoryDirectory` naming the composed store, and the overlay plugin's `enabledPlugins` and `extraKnownMarketplaces` entries, which `claude plugin` writes; `detach` takes back what `attach` added | `drybag attach` |
+| `.claude/settings.local.json` (in the main checkout) | The overlay's allow rules, a `deniedMcpServers` entry per MCP server it switches off, the entries that keep plugins, skills and global rules from loading, `autoMemoryDirectory` naming the composed store, and the overlay plugin's `enabledPlugins` and `extraKnownMarketplaces` entries, which `claude plugin` writes; `detach` takes back what `attach` added | `drybag attach` |
 | `~/.claude.json` | The overlay's MCP servers, as local-scope entries of the main checkout, through `claude mcp` | `drybag attach` |
 | `~/.claude/settings.json` | The deny rules the preset sets for Claude Code | `drybag setup` |
 | `.git/hooks/prepare-commit-msg` (the hooks directory git names) and `prepare-commit-msg.local` beside it | The hook that strips attribution lines as you commit, and the hook that was there before, kept and chained to; `--uninstall` puts it back | `drybag setup --git-hooks` |

@@ -37,6 +37,7 @@ def _target(args: argparse.Namespace) -> tuple[Path, Path | None, Path | None]:
 
 def run_attach(args: argparse.Namespace) -> Result:
     from drybag.attach.check import check
+    from drybag.attach.load import as_json
     from drybag.attach.write import attach
     from drybag.runner import subprocess_runner
 
@@ -82,6 +83,8 @@ def run_attach(args: argparse.Namespace) -> Result:
         "mcp_undenied": list(attached.mcp_undenied),
         "mcp_allowlist": None if attached.mcp_allowlist is None else list(attached.mcp_allowlist),
         "mcp_allowlist_withdrawn": attached.mcp_allowlist_withdrawn,
+        "load_off": as_json(attached.load_off),
+        "load_back": as_json(attached.load_back),
     }
     summary = "; ".join(
         (
@@ -106,6 +109,7 @@ def _screen(attached: Attached) -> list[str]:
     is delivered here is what the deleted `--trust-remote` and `--yes` were replaced by. Every name
     prints through `printed`: the project and the remote are the repository's, and a hook's command
     or an allow rule holds spaces and may hold anything."""
+    from drybag.attach.load import said
     from drybag.attach.mcp import allowing
 
     origin = "no origin remote" if attached.origin is None else f"origin {quoted(attached.origin)}"
@@ -140,10 +144,15 @@ def _screen(attached: Attached) -> list[str]:
         lines.append(f"MCP allowlist written: {allowing(attached.mcp_allowlist)}")
     if attached.mcp_allowlist_withdrawn:
         lines.append("MCP allowlist taken back")
+    if attached.load_off:
+        lines.append(f"kept from loading: {said(attached.load_off)}")
+    if attached.load_back:
+        lines.append(f"loads again: {said(attached.load_back)}")
     return lines
 
 
 def run_detach(args: argparse.Namespace) -> Result:
+    from drybag.attach.load import said
     from drybag.attach.write import detach
     from drybag.runner import subprocess_runner
 
@@ -191,6 +200,7 @@ def run_detach(args: argparse.Namespace) -> Result:
     left += [f"MCP server taken back: {quoted(name)}" for name in removed.mcp_taken_back]
     left += [f"MCP server deny entry withdrawn: {quoted(name)}" for name in removed.mcp_undenied]
     left += ["MCP allowlist taken back"] if removed.mcp_allowlist_withdrawn else []
+    left += [f"loads again: {said(removed.load_back)}"] if removed.load_back else []
     return Result("\n".join((line, *left)), data)
 
 
