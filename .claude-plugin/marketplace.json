@@ -11,7 +11,7 @@
         "source": "url",
         "url": "https://github.com/dry-bag/drybag-plugin.git",
         "ref": "v0.9.0",
-        "sha": "6899aa34ce39632c4cfe67c4ef4075fed9ad7384"
+        "sha": "1af7f6702be5e6e49a19ce833f0f3772840716af"
       },
       "description": "Private layers for coding agents, delivered into their sessions with nothing tracked in the project: memory and note sync, machine restore, session hints, plan and doc linting, and a commit-attribution check."
     }
