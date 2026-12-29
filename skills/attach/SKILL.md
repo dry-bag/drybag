@@ -35,5 +35,13 @@ this machine binds the checkout to another project, show the user both names, an
    untouched.
    Relay what it removed. If it exits 1 because the settings file still names the plugin, relay
    that line; running it again once `claude plugin` runs finishes it.
-5. Personal rules, notes and permissions live in the overlay and nowhere else. Never copy one
+5. To keep only some claude.ai connectors in this project, edit `connectors` in the overlay's
+   `claude/mcp.json`: each connector's `names` and `ids` in `common/`, and in `projects/<name>/`
+   `"*": "off"` with the wanted ones `"on"`. In the desktop app an id is the part of a tool's name
+   between `mcp__` and the next `__`; `claude mcp list` gives the names the command line shows. Add
+   the current account's ids beside the ones already there, then run `drybag attach`; it applies to
+   new sessions. Compare the wanted ones with the connectors this session has, and name any that is
+   missing: connecting it is the user's to do, on claude.ai. Never switch a connector for the
+   whole account.
+6. Personal rules, notes and permissions live in the overlay and nowhere else. Never copy one
    into the project repository, and never widen a permission on the user's behalf.

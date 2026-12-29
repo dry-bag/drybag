@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from drybag import fsops
+from drybag.attach.connectors import fold_connectors, gaps
 from drybag.attach.items import PROJECT_CLAUDE
 from drybag.attach.permissions import LOCAL_SETTINGS
 from drybag.binding import LOAD_LEDGER_FILE, LOAD_LEDGER_NAME, common_directory
@@ -42,6 +43,8 @@ PLUGINS, SKILLS, RULES = "plugins", "skills", "rules"
 ENABLED_PLUGINS = "enabledPlugins"
 SKILL_OVERRIDES = "skillOverrides"
 EXCLUDES = "claudeMdExcludes"
+# Not a key but the list inside one, which holds a rule for each connector id switched off.
+DENIALS = "permissions.deny"
 SYNCED_PLUGINS = "syncClaudeAiPlugins"
 SYNCED_SKILLS = "syncClaudeAiSkills"
 BUNDLED_SKILLS = "disableBundledSkills"
@@ -167,9 +170,18 @@ class LoadChange:
     stuck: bool = False
 
 
+def _denied(raw: dict[str, Any]) -> list[Any] | None:
+    """The `permissions.deny` list of the document, `None` where something else is there."""
+    permissions = raw.get("permissions", {})
+    denied = permissions.get("deny", []) if isinstance(permissions, dict) else None
+    return denied if isinstance(denied, list) else None
+
+
 def _present(raw: dict[str, Any], entry: Entry) -> bool:
     """Whether the document says anything at `entry`; a container of another shape does."""
     key, name = entry
+    if key == DENIALS:
+        return (denied := _denied(raw)) is None or name in denied
     if key not in raw or key in WHOLE:
         return key in raw
     return not isinstance(raw[key], list if key == EXCLUDES else dict) or name in raw[key]
@@ -178,6 +190,8 @@ def _present(raw: dict[str, Any], entry: Entry) -> bool:
 def _ours(raw: dict[str, Any], entry: Entry) -> bool:
     """Whether the document holds `entry` with the value drybag writes."""
     key, name = entry
+    if key == DENIALS:
+        return name in (_denied(raw) or [])
     if key in WHOLE:
         return raw.get(key) is WHOLE[key]
     held = raw.get(key)
@@ -201,6 +215,14 @@ def change(raw: dict[str, Any], wanted: Collection[Entry], held: Collection[Entr
 def apply(raw: dict[str, Any], made: LoadChange) -> None:
     """`raw` with `made` done; an object or a list the take-back emptied goes with it."""
     for key, name in made.withdraw:
+        if key == DENIALS:
+            permissions = raw["permissions"]
+            permissions["deny"].remove(name)
+            if not permissions["deny"]:
+                del permissions["deny"]
+            if not permissions:
+                del raw["permissions"]
+            continue
         if key in WHOLE:
             del raw[key]
             continue
@@ -213,6 +235,8 @@ def apply(raw: dict[str, Any], made: LoadChange) -> None:
     for key, name in made.add:
         if key in WHOLE:
             raw[key] = WHOLE[key]
+        elif key == DENIALS:
+            raw.setdefault("permissions", {}).setdefault("deny", []).append(name)
         elif key == EXCLUDES:
             raw.setdefault(key, []).append(name)
         else:
@@ -241,7 +265,7 @@ def read_load_ledger(root: Path) -> tuple[Entry, ...] | None:
     except (OSError, ValueError):
         return None
     entries = raw.get("entries")
-    known = {*NAMED, *WHOLE, EXCLUDES}
+    known = {*NAMED, *WHOLE, EXCLUDES, DENIALS}
     if raw.get("format") != 1 or not isinstance(entries, list):
         return None
     if not all(
@@ -283,5 +307,13 @@ def planned_load(
     except (OSError, ValueError):
         unread = UNLISTED.format(path=quoted(str(home / ".claude")))
         return LoadChange(record=held, notes=(*fold.notes, unread), stuck=True)
-    made = change(raw, wanted, held)
-    return LoadChange(made.add, made.withdraw, made.record, (*fold.notes, *made.notes))
+    # The connectors' files are read by `attach.mcp` too, which says a fault in them: the rules
+    # for their ids then stay as they are.
+    connectors = fold_connectors(plates)
+    if connectors.usable:
+        rules = {(DENIALS, f"mcp__{id}") for id in connectors.denied_ids}
+    else:
+        rules = {entry for entry in held if entry[0] == DENIALS}
+    made = change(raw, tuple(sorted({*wanted, *rules})), held)
+    notes = (*fold.notes, *made.notes, *gaps(connectors, home).notes)
+    return LoadChange(made.add, made.withdraw, made.record, notes)

@@ -45,6 +45,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from drybag import fsops
+from drybag.attach.connectors import CONNECTORS_KEY, fold_connectors
 from drybag.attach.items import PROJECT_CLAUDE
 from drybag.attach.render import MCP_ADD_JSON_LOCAL, MCP_REMOVE_LOCAL, filled
 from drybag.binding import MCP_LEDGER_FILE, MCP_LEDGER_NAME, common_directory
@@ -63,7 +64,11 @@ UNUSABLE = (
     "{path} cannot be read as a JSON object whose mcpServers is an object, so no MCP server or "
     "deny entry changes until it can"
 )
-NOT_THE_KEY = "{path}: a top-level key other than mcpServers is ignored"
+WANTED_CUT = (
+    'connector(s) switched on, which the command line does not load while "*" is "off" under '
+    "mcpServers, since its allowlist takes no connector by name: {names}"
+)
+NOT_THE_KEY = "{path}: a top-level key other than mcpServers and connectors is ignored"
 BAD_VALUE = (
     '{path}: the mcpServers entry {name} is not an object, "off" or "on", or holds NaN or '
     "Infinity; it is skipped"
@@ -129,7 +134,7 @@ def _entries(plate: Plate, notes: list[str]) -> dict[str, object] | None:
     except (OSError, ValueError):
         notes.append(UNUSABLE.format(path=shown))
         return None
-    if any(key != SERVERS_KEY for key in document):
+    if any(key not in (SERVERS_KEY, CONNECTORS_KEY) for key in document):
         notes.append(NOT_THE_KEY.format(path=shown))
     kept: dict[str, object] = {}
     for name, value in servers.items():
@@ -188,6 +193,17 @@ def fold_mcp(plates: Sequence[Plate]) -> Fold:
         elif name not in switched and rest_on:
             path = state_plate.directory / PROJECT_CLAUDE / MCP_FILE
             notes.append(ON_ALONE.format(path=quoted(str(path)), name=quoted(name)))
+    # A connector the plates switch off, by each name the command line shows it under.
+    connectors = fold_connectors(plates)
+    notes += connectors.notes
+    if connectors.on and not rest_on:
+        notes.append(WANTED_CUT.format(names=", ".join(map(quoted, connectors.on))))
+    for name, plate in connectors.denied_names.items():
+        if name not in states:
+            off[name] = plate
+    if usable and not connectors.usable:
+        # What the connectors ask for is not known, so no deny entry is added or taken back.
+        usable = False
     if not usable and asked is not None:
         return Fold(served, off, tuple(notes), usable, (), asked)
     if rest_on:

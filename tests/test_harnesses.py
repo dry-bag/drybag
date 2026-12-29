@@ -271,6 +271,7 @@ LISTED = {
         ),
     ),
     ("src/drybag/attach/load.py", "claude"): (3, "in `attach.load`"),
+    ("src/drybag/attach/connectors.py", "claude"): (5, "in `attach.connectors`"),
     ("src/drybag/overlay/layout.py", "claude"): (1, "(`overlay.layout`"),
     ("src/drybag/overlay/layout.py", "codex"): (1, "(`overlay.layout`"),
     ("src/drybag/overlay/api.py", "claude"): (1, "re-exported by `overlay.api`"),

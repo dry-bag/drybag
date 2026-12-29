@@ -155,14 +155,18 @@ def scoped_exist(held: Sequence[Plate]) -> bool:
     return any(rule.paths is not None for rule in read(held))
 
 
-def _bound(root: Path) -> list[Rule]:
-    """The rules of the project this machine binds `root` to, in the overlay the machine file
+def bound_plates(root: Path) -> list[Plate]:
+    """The plates of the project this machine binds `root` to, in the overlay the machine file
     records; none for an unbound checkout or a machine that records no overlay."""
     bound = bound_project(root)
     record = machine_record(None) if bound is not None else None
     if bound is None or record is None or record.overlay is None:
         return []
-    return read(plates(record.overlay, bound.project, machine=record.name)[0])
+    return list(plates(record.overlay, bound.project, machine=record.name)[0])
+
+
+def _bound(root: Path) -> list[Rule]:
+    return read(bound_plates(root))
 
 
 def standing(root: Path) -> str:
