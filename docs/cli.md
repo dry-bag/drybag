@@ -1315,7 +1315,21 @@ skills cannot be read, and a ledger this drybag cannot read are said and change 
 `load_off` and `load_back`, under `--check` too, and the lines say `kept from loading` and `loads
 again`. This saves context and is no guard.
 
-@@TABLE@@
+What it does to a session was measured on Claude Code 2.1.358 (2026-12-29, one `claude -p --output-format
+stream-json --verbose` call a row, Haiku 5.5, signed in with an API key, on a machine with 27 plugins and 37 skills
+of its own). The size is the first request's input tokens; each row adds to the one above:
+
+| Switched off | First request | MCP servers | Plugins | Skills | Tools |
+|---|---|---|---|---|---|
+| nothing | 39,223 | 40 | 42 | 298 | 172 |
+| MCP servers (`mcp.json`, `"*": "off"`) | 34,070 | 0 | 42 | 298 | 24 |
+| plugins (`"*": "off"`) | 30,204 | 0 | 8 | 76 | 23 |
+| skills (`"*": "off"`) | 26,477 | 0 | 8 | 6 | 23 |
+| rules (`"off"`) | 22,869 | 0 | 8 | 6 | 23 |
+
+The 8 plugins left are drybag and 7 built into Claude Code; the 6 skills left are drybag's 4 and `doctor` and
+`plugin-authoring`. With a claude.ai sign-in 14 more MCP servers, its connectors, load in the first row, and none in the
+others.
 
 What it does not reach: hooks in `~/.claude/settings.json` keep running, since the one setting that
 stops them, `disableAllHooks`, stops drybag's too; Claude Code's own built-in tools, its built-in

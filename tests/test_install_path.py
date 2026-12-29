@@ -558,7 +558,7 @@ def test_doctor_is_green_on_the_attached_fixture(tmp_path: Path) -> None:
 # as a number rather than as a set of argv lists so the failure reads as "the count moved", which
 # is the claim.
 #
-# Seventeen: the wrapper probe and the sixteen `git` questions the `attached`, note-store, `memory`,
+# Eighteen: the wrapper probe and the seventeen `git` questions the `attached`, store, `memory`,
 # `preferences` and `sync` rows ask of a bound checkout and its overlay, as `docs/cli.md`'s doctor
 # section lists them; the `sync` row's `git version` is asked because `setup --overlay` switched the
 # note sync on for the overlay this fixture rendered.
