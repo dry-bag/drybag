@@ -415,6 +415,7 @@ def _attached(context: Context, config: Config, ledger: _Ledger) -> Row:
         _delivery(context, main, recorded, answer, id),
         *([_pointer(main, id)] if linked else []),
         *_mcp(answer, read_mcp_ledger(main)),
+        *_load(answer, main),
     ]
     rank = {OK: 0, WARN: 1, RED: 2}
     ranked = sorted(findings, key=lambda each: -rank[each.status])
@@ -679,6 +680,41 @@ def _mcp(bound: Binding, recorded: McpLedger) -> list[_Finding]:
     if not usable:
         remedy = MCP_REPAIR.format(command=ATTACH_COMMAND)
     return [_Finding(WARN if remedy else OK, "; ".join(said), remedy)]
+
+
+LOAD_REPAIR: Final = "mend what the row says cannot be read, then run `{command}`"
+
+
+def _load(bound: Binding, main: Path) -> list[_Finding]:
+    """What the overlay keeps Claude Code from loading here, as the settings file and the ledger
+    hold it, and what `attach` has yet to change, a plugin or skill installed since among it."""
+    from drybag.attach import ATTACH_COMMAND
+    from drybag.attach.load import planned_load, read_load_ledger, said
+    from drybag.attach.permissions import local_document, settings_document
+    from drybag.config.machine import owner_home
+    from drybag.doctor.api import OK, WARN
+    from drybag.errors import Failure, Refusal
+
+    try:
+        raw = settings_document(local_document(main))
+    except (Failure, Refusal):
+        # The pointer's finding says a settings file that cannot be read.
+        return []
+    made = planned_load(raw, bound.plates, read_load_ledger(main), owner_home())
+    clauses = list(made.notes)
+    if standing := [entry for entry in made.record if entry not in made.add]:
+        clauses.append(f"kept from loading: {said(standing)}")
+    if made.add:
+        clauses.append(f"`attach` has yet to keep from loading: {said(made.add)}")
+    if made.withdraw:
+        clauses.append(f"`attach` has yet to let load again: {said(made.withdraw)}")
+    if not clauses:
+        return []
+    pending = made.add or made.withdraw
+    remedy = f"run `{ATTACH_COMMAND}`" if pending else ""
+    if made.stuck:
+        remedy = LOAD_REPAIR.format(command=ATTACH_COMMAND)
+    return [_Finding(WARN if remedy else OK, "; ".join(clauses), remedy)]
 
 
 def _owner(context: Context) -> Path:
