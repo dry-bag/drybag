@@ -24,6 +24,7 @@ from drybag.attach import doctor as attach_doctor
 from drybag.attach import hooks as attach_hooks
 from drybag.attach.api import LOCAL_SETTINGS
 from drybag.attach.check import check as attach_check
+from drybag.attach.load import write_load_ledger
 from drybag.attach.mcp import BAD_LEDGER, UNUSABLE, McpLedger, digest, write_mcp_ledger
 from drybag.attach.render import MARKETPLACE_FILE, read_parts
 from drybag.attach.render import write as render_write
@@ -1126,3 +1127,29 @@ def test_an_env_or_headers_value_is_named_by_its_key_never_printed(tmp_path: Pat
     written = attach_doctor.MCP_WRITTEN.format(name="alpha", keys="env.TOKEN, headers.X")
     assert written in row.detail
     assert MARKER not in repr(_checks(tmp_path, root, machine=_machine(tmp_path)))
+
+
+def _load_file(overlay: Path, skills: Mapping[str, str]) -> None:
+    path = overlay / "common" / "claude" / "load.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"skills": skills}), encoding="utf-8")
+
+
+def test_doctor_names_what_is_kept_from_loading_and_what_attach_has_yet_to_change(
+    tmp_path: Path,
+) -> None:
+    root = _attached(tmp_path)
+    _load_file(tmp_path / "overlay", {"tidy": "off"})
+    row = _mcp_row(tmp_path, root)
+    assert (row.status, row.remedy) == (WARN, RERUN), row
+    assert "`attach` has yet to keep from loading: skillOverrides (tidy)" in row.detail
+    path = root / ".claude" / "settings.local.json"
+    document = {**json.loads(path.read_text(encoding="utf-8")), "skillOverrides": {"tidy": "off"}}
+    path.write_text(json.dumps(document), encoding="utf-8")
+    write_load_ledger(root, (("skillOverrides", "tidy"),))
+    row = _mcp_row(tmp_path, root)
+    assert row.status == OK and "kept from loading: skillOverrides (tidy)" in row.detail, row
+    _load_file(tmp_path / "overlay", {})
+    row = _mcp_row(tmp_path, root)
+    assert (row.status, row.remedy) == (WARN, RERUN), row
+    assert "`attach` has yet to let load again: skillOverrides (tidy)" in row.detail

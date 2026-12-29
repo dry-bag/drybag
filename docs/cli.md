@@ -1278,9 +1278,54 @@ an untrusted folder: an `allowedMcpServers` in its `.claude/settings.json` is ad
 (`[]` locally and one user-scope name there loaded that server), and a server its `.mcp.json`
 defines under a name the allowlist holds loads, since the allowlist matches by name alone.
 
+**Plugins, skills and global rules: `claude/load.json`.** Each plate may hold one, and it says what
+Claude Code does not load in the bound checkout, whatever the user's own `~/.claude` switches on:
+
+```json
+{"plugins": {"*": "off", "reviewer@team": "on"}, "skills": {"*": "off"}, "rules": "off"}
+```
+
+`plugins` maps a plugin's id and `skills` a skill's name to `"off"` or `"on"`, `"*"` stands for
+every one no plate switches on, and `rules` is one word for `~/.claude/CLAUDE.md` and
+`~/.claude/rules/` together. The last plate's word wins, name by name. **Writes** these keys in the
+main checkout's `.claude/settings.local.json`:
+
+| In `load.json` | What `attach` writes |
+|---|---|
+| a plugin `"off"` | `enabledPlugins`: `"<name>@<marketplace>": false` |
+| plugins `"*": "off"` | that for each plugin `~/.claude/settings.json` enables and no plate switches on, drybag's own aside, and `syncClaudeAiPlugins: false` |
+| a skill `"off"` | `skillOverrides`: `"<name>": "off"` |
+| skills `"*": "off"` | that for each directory of `~/.claude/skills/` no plate switches on, `syncClaudeAiSkills: false` and `disableBundledSkills: true` |
+| rules `"off"` | `claudeMdExcludes`: the paths of `~/.claude/CLAUDE.md` and `~/.claude/rules/**` |
+
+Neither `enabledPlugins` nor `skillOverrides` takes a wildcard, so `"*"` is written out name by
+name when `attach` runs: a plugin or skill you add to `~/.claude` later loads until the next
+`attach`, and `drybag doctor` names it. drybag's own plugin and the one `attach` renders are not
+part of `"*"`, since the overlay's rules and hooks arrive through them; `"drybag@drybag": "off"`
+switches the first off by name. The skills Claude Code ships and the plugins and skills it syncs
+from claude.ai go or stay together under `"*"`: an `"on"` for one of them does not keep it. A
+plugin's skills go with the plugin, never through `skills`.
+
+The file is merged as for the MCP servers: an entry already there is yours, is left as it is, and is
+said where it says otherwise; the entries `attach` added are recorded in `drybag/attach-load.json`
+in the git common directory before the settings file holds them, and a re-attach whose overlay no
+longer asks for them, or `detach`, takes back only those. A `load.json` or `~/.claude/settings.json`
+that cannot be read, or a ledger this drybag cannot read, is said and changes nothing. `--json` has
+`load_off` and `load_back`, under `--check` too, and the lines say `kept from loading` and `loads
+again`. This saves context and is no guard.
+
+@@TABLE@@
+
+What it does not reach: hooks in `~/.claude/settings.json` keep running, since the one setting that
+stops them, `disableAllHooks`, stops drybag's too; Claude Code's own built-in tools, its built-in
+plugins and two of its skills stay; and what the desktop app adds to its sessions was not measured.
+Claude Code's documentation says `syncClaudeAiSkills: false` can move skills already downloaded to
+`~/.claude/skills/.trash/`, from where another project's session downloads them again; none moved in
+the runs above.
+
 **A second clone attaches on its own.** A second clone of the same repository (not a linked
 worktree, which shares the main checkout's) has a git common directory of its own, so `attach`
-gives it its own binding id, its own `drybag/attach.json` and `drybag/attach-mcp.json`, and writes
+gives it its own binding id, its own `drybag/attach.json`, `drybag/attach-mcp.json` and `drybag/attach-load.json`, and writes
 its own `.claude/settings.local.json`; a run profile copied into that file first keeps every key,
 and `detach` there leaves the first clone as it is.
 
@@ -1451,7 +1496,8 @@ wrote: it stays, and so does the directory, which the line says and `--json` rep
 `store_kept: true`) — removes the `drybag:attach` block in the repository's exclude file, and deletes
 the ledger, `drybag/attach.json` in the git common directory. Before the render directory goes it
 takes the `deniedMcpServers` entries and the `allowedMcpServers` entries (and the key, where
-nothing else is in it) `attach` recorded out of the settings file and each MCP server
+nothing else is in it) `attach` recorded, and the entries `drybag/attach-load.json` records, whose
+file it deletes, out of the settings file and each MCP server
 `drybag/attach-mcp.json` records out of `~/.claude.json`, with `claude mcp remove --scope local --
 <name>` from the main checkout, then deletes that file, naming each server and deny entry it took; a `remove` that neither succeeded nor
 answered `No MCP server named "<name>"` (no `claude` on `PATH`, say) fails (`1`) naming the server and Claude Code's message, with the name
@@ -2027,6 +2073,10 @@ files gave are said, and a file under which `attach` changes nothing is a warnin
 to make it readable. The row runs no `claude`, so it says it cannot see whether a delivered entry
 is still in place.
 
+It names the plugins, skills and global rules a `claude/load.json` keeps from loading too, and one
+`attach` has yet to switch off or let load again, a plugin enabled since the last `attach` among
+them, is a warning whose remedy is `attach`.
+
 **Eight of the fourteen have a `skip` arm — eighteen arms between them, every one on a state of
 this machine or this repository.** A `skip` is **not** a finding and never reaches the exit code, so
 read the detail — each one says which measurement it is missing. No row skips for want of a build
@@ -2187,7 +2237,7 @@ why so few of them are trusted with anything.
 
 ```toml
 [drybag]
-version = "0.8.0"        # required; there is no default
+version = "0.9.0"        # required; there is no default
 preset = "recommended"
 
 [project]

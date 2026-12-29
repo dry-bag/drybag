@@ -61,6 +61,9 @@ LEDGER_NAME = f"`{LEDGER_FILE}` in the git common directory"
 # cannot lose a field.
 MCP_LEDGER_FILE = "drybag/attach-mcp.json"
 MCP_LEDGER_NAME = f"`{MCP_LEDGER_FILE}` in the git common directory"
+# And the plugins, skills and global rules `attach` switched off, a file for the same reason.
+LOAD_LEDGER_FILE = "drybag/attach-load.json"
+LOAD_LEDGER_NAME = f"`{LOAD_LEDGER_FILE}` in the git common directory"
 BINDINGS = "bindings"
 DELIVERY = "delivery"
 # Exactly what `secrets.token_hex(16)` draws; anything else at `ID_FILE` is no id.

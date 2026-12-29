@@ -65,6 +65,16 @@ from drybag.attach.binding import (
     refuse_a_rebind,
     refuse_unless_share_can_exist,
 )
+from drybag.attach.load import (
+    BAD_LEDGER,
+    Entry,
+    LoadChange,
+    planned_load,
+    read_load_ledger,
+    write_load_ledger,
+)
+from drybag.attach.load import apply as apply_load
+from drybag.attach.load import change as load_change
 from drybag.attach.mcp import (
     McpLedger,
     Reconciled,
@@ -123,6 +133,7 @@ from drybag.binding import (
     record,
     short,
 )
+from drybag.config.machine import owner_home
 from drybag.config.owner import Owner
 from drybag.config.paths import PathEscape, PathUnasked, contained
 from drybag.config.plates import read_record, record_fault
@@ -255,6 +266,9 @@ class Attached:
     mcp_allowlist: tuple[str, ...] | None = None
     mcp_allowlist_withdrawn: bool = False
     mcp_allowlist_unwritten: bool = False
+    # What this run kept Claude Code from loading and what it let load again (`attach.load`).
+    load_off: tuple[Entry, ...] = ()
+    load_back: tuple[Entry, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -874,6 +888,10 @@ class AttachPlan:
     allow: AllowChange
     mcp_held: McpLedger
     mcp_notes: tuple[str, ...]
+    # The plugins, skills and global rules to switch off, and the entries the ledger holds, `None`
+    # where it cannot be read and so is not written.
+    load: LoadChange
+    load_held: tuple[Entry, ...] | None
 
 
 def attach(
@@ -1045,6 +1063,12 @@ def plan_writes(root: Path, config: Config, binding: Binding, diff: PermissionDi
     else:
         allow = AllowChange(record=held.allow)
     merged = _merged_settings(document, diff, deny, allow)
+    load_held = read_load_ledger(root)
+    raw = settings_document(merged)
+    load = planned_load(raw, binding.plates, load_held, owner_home())
+    if load.add or load.withdraw:
+        apply_load(raw, load)
+        merged = settings_text(raw, LOCAL_SETTINGS) + "\n"
     written = merged != document
     targets = tuple(target for target, _ in codex_rules(binding))
     recorded = previous.rules if previous is not None else {}
@@ -1109,6 +1133,8 @@ def plan_writes(root: Path, config: Config, binding: Binding, diff: PermissionDi
             *deny.notes,
             *allow.notes,
         ),
+        load=load,
+        load_held=load_held,
     )
 
 
@@ -1153,8 +1179,15 @@ def _carry_out(
     )
     if holding != planned.mcp_held:
         write_mcp_ledger(root, holding)
+    # Recorded before and after the settings file is written, for the same reason.
+    load, load_held = planned.load, planned.load_held
+    holding_load = (*load.record, *load.withdraw)
+    if load_held is not None and holding_load != load_held:
+        write_load_ledger(root, holding_load)
     if planned.settings is not None:
         fsops.write_within(root, LOCAL_SETTINGS, planned.settings)
+    if load_held is not None and holding_load != load.record:
+        write_load_ledger(root, load.record)
     if holding != mcp_ledger:
         write_mcp_ledger(root, mcp_ledger)
     # The pointer is recorded before it is written, so a run that stops on the way leaves `detach`
@@ -1236,6 +1269,7 @@ def _carry_out(
     # `[machine] name`.
     notes.extend(binding.plate_notes)
     notes.extend(planned.mcp_notes)
+    notes.extend(load.notes)
     if config.memory.mode == HARNESS_MODE and holds_notes(binding.plates):
         notes.append(f"{NOTES_UNDELIVERED}: {NOTES_UNDELIVERED_REMEDY}")
     return Attached(
@@ -1263,6 +1297,8 @@ def _carry_out(
         mcp_allowlist=allow.written,
         mcp_allowlist_withdrawn=allow.withdrawn,
         mcp_allowlist_unwritten=allow.unwritten,
+        load_off=load.add,
+        load_back=load.withdraw,
     )
 
 
@@ -1433,6 +1469,7 @@ class Detached:
     mcp_taken_back: tuple[str, ...] = ()
     mcp_undenied: tuple[str, ...] = ()
     mcp_allowlist_withdrawn: bool = False
+    load_back: tuple[Entry, ...] = ()
 
 
 def _emptied(raw: dict[str, Any]) -> dict[str, Any]:
@@ -1466,9 +1503,12 @@ class SettingsWithdrawal:
     notes: tuple[str, ...] = ()
     undenied: tuple[str, ...] = ()
     unallowed: bool = False
+    load_back: tuple[Entry, ...] = ()
 
 
-def _planned_settings(root: Path, recorded: AttachLedger, mcp: McpLedger) -> SettingsWithdrawal:
+def _planned_settings(
+    root: Path, recorded: AttachLedger, mcp: McpLedger, load: tuple[Entry, ...]
+) -> SettingsWithdrawal:
     """Take exactly the recorded rules and the pointer key back out. The allow rules come from the
     ledger and never from a guess at their content: that is the whole reason the ledger exists."""
     document = local_document(root)
@@ -1494,6 +1534,8 @@ def _planned_settings(root: Path, recorded: AttachLedger, mcp: McpLedger) -> Set
         # And the allowlist it wrote, as a re-attach whose overlay no longer asks for one.
         allowlist = _allow_change(raw, None, mcp)
         _allow(raw, allowlist)
+        loaded = load_change(raw, (), load)
+        apply_load(raw, loaded)
         # Through `settings_text`, as every write-back of a parsed settings document: on Python
         # 3.12 an indented encode stops near 994 levels, under what the parser read.
         remaining = _emptied(raw)
@@ -1507,7 +1549,7 @@ def _planned_settings(root: Path, recorded: AttachLedger, mcp: McpLedger) -> Set
     # `{}` is not what the file looked like before `attach`; a file holding nothing is one this
     # command created and is the last thing it takes away.
     text = emptied if remaining else ""
-    return SettingsWithdrawal(removed, text, notes, undenied, allowlist.withdrawn)
+    return SettingsWithdrawal(removed, text, notes, undenied, allowlist.withdrawn, loaded.withdraw)
 
 
 def _withdraw_settings(root: Path, planned: SettingsWithdrawal) -> tuple[str, ...]:
@@ -1703,6 +1745,7 @@ def detach(root: Path, *, runner: Runner) -> Detached:
     # `attach` refuses where git names no main checkout, so an MCP ledger there is none it wrote,
     # and no `claude mcp` runs on its names.
     held = read_mcp_ledger(root) if main is not None else McpLedger()
+    load = read_load_ledger(root) if main is not None else ()
     try:
         recorded = _removable(ledger(root))
     except NotALedger as exc:
@@ -1710,11 +1753,13 @@ def detach(root: Path, *, runner: Runner) -> Detached:
     except Failure:
         # No `attach.json`: an older drybag's `detach` removed it and never opened the MCP ledger,
         # whose names and deny entries are taken back here before the missing file is said.
-        if not (held.deny or held.mcp or held.allow is not None):
+        if not (held.deny or held.mcp or held.allow is not None or load):
             raise
-        settings = _planned_settings(root, _NOTHING, held)
+        settings = _planned_settings(root, _NOTHING, held, load or ())
         _refuse_unwithdrawable(root, _NOTHING, settings)
         _withdraw_settings(root, settings)
+        if load:
+            write_load_ledger(root, ())
         _take_back_mcp(root, held, runner)
         raise Failure(OLDER_DETACH) from None
     # The rendered plugin, named by the id and installed in the main checkout. Its render directory
@@ -1729,12 +1774,14 @@ def detach(root: Path, *, runner: Runner) -> Detached:
     # The `info/exclude` block is found above the first withdrawal for the same reason: `git`
     # names the file and a region opened twice refuses, and both are knowable now.
     hidden = exclude.withdrawn_block(root)
-    settings = _planned_settings(root, recorded, held)
+    settings = _planned_settings(root, recorded, held, load or ())
     # What the main checkout's settings file names, which decides each `claude plugin` call: read
     # here, so a file that cannot be read refuses while nothing is withdrawn.
     plugin = None if main is None else (id, main, _plugin_keys(main))
     _refuse_unwithdrawable(root, recorded, settings)
     allow_removed = _withdraw_settings(root, settings)
+    if load:
+        write_load_ledger(root, ())
     rules_removed: list[str] = []
     rules_left: list[str] = []
     for rule, sha in recorded.rules.items():
@@ -1777,8 +1824,10 @@ def detach(root: Path, *, runner: Runner) -> Detached:
         (
             *settings.notes,
             *([] if held.fault is None else [MCP_LEDGER_KEPT.format(note=held.fault)]),
+            *([BAD_LEDGER] if load is None else []),
         ),
         taken,
         settings.undenied,
         settings.unallowed,
+        settings.load_back,
     )

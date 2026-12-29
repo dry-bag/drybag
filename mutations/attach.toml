@@ -2538,3 +2538,48 @@ after = """    drifted = False"""
 reddens = [
   "tests/attach/test_doctor.py::test_doctor_warns_of_an_allowlist_attach_has_yet_to_write_or_take_back[unwritten]",
 ]
+
+# What the overlay keeps from loading: an entry the owner wrote or changed is never written over or
+# taken back, each entry is recorded before the file holds it, and a file that cannot be read
+# changes nothing.
+[[mutation]]
+name = "attach records a load entry the owner wrote as its own"
+file = "src/drybag/attach/load.py"
+before = """    record = tuple(entry for entry in wanted if entry in held or entry in add)"""
+after = """    record = tuple(wanted)"""
+reddens = ["tests/attach/test_load.py::test_an_entry_the_owner_wrote_is_never_changed_or_taken_back"]
+
+[[mutation]]
+name = "attach writes a load entry over the owner's"
+file = "src/drybag/attach/load.py"
+before = """    add = tuple(entry for entry in wanted if not _present(raw, entry))"""
+after = """    add = tuple(entry for entry in wanted if not _ours(raw, entry))"""
+reddens = ["tests/attach/test_load.py::test_an_entry_the_owner_wrote_is_never_changed_or_taken_back"]
+
+[[mutation]]
+name = "a take-back removes a load entry the owner changed since"
+file = "src/drybag/attach/load.py"
+before = """    withdraw = tuple(entry for entry in held if entry not in wanted and _ours(raw, entry))"""
+after = """    withdraw = tuple(entry for entry in held if entry not in wanted and _present(raw, entry))"""
+reddens = ["tests/attach/test_load.py::test_an_entry_the_owner_changed_since_is_theirs"]
+
+[[mutation]]
+name = "an unreadable load file takes back what an earlier run switched off"
+file = "src/drybag/attach/load.py"
+before = """    if not fold.usable or home is None:"""
+after = """    if home is None:"""
+reddens = ["tests/attach/test_load.py::test_a_file_that_cannot_be_read_changes_nothing[plate]"]
+
+[[mutation]]
+name = "attach records a load entry only once the settings file holds it"
+file = "src/drybag/attach/write.py"
+before = """    if load_held is not None and holding_load != load_held:"""
+after = """    if False:"""
+reddens = ["tests/attach/test_load.py::test_an_entry_is_recorded_before_the_settings_file_holds_it"]
+
+[[mutation]]
+name = "detach leaves the load entries in the settings file"
+file = "src/drybag/attach/write.py"
+before = """        loaded = load_change(raw, (), load)"""
+after = """        loaded = LoadChange()"""
+reddens = ["tests/attach/test_load.py::test_attach_writes_every_switch_and_detach_leaves_what_was_there"]

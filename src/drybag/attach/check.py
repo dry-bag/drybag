@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from drybag.attach.binding import read_binding
+from drybag.attach.load import as_json, said
 from drybag.attach.mcp import allowing, planned_mcp
 from drybag.attach.write import AttachPlan, configured, gates, main_checkout_of, plan_writes
 from drybag.config.owner import Owner
@@ -109,7 +110,7 @@ def _report(planned: AttachPlan, source: str) -> Result:
         summary += f"; {binding.note}"
     if binding.fault is not None:
         summary += f"; {binding.fault}"
-    for note in (*binding.plate_notes, *planned.mcp_notes):
+    for note in (*binding.plate_notes, *planned.mcp_notes, *planned.load.notes):
         summary += f"; {note}"
     if rules:
         summary += "\n" + "\n".join(f"  {target}" for target in rules)
@@ -121,6 +122,10 @@ def _report(planned: AttachPlan, source: str) -> Result:
         lines.append(f"MCP allowlist would be written: {allowing(allowlist)}")
     if planned.allow.withdrawn:
         lines.append("MCP allowlist would be taken back")
+    if planned.load.add:
+        lines.append(f"would be kept from loading: {said(planned.load.add)}")
+    if planned.load.withdraw:
+        lines.append(f"would load again: {said(planned.load.withdraw)}")
     if lines:
         summary += "\n" + "\n".join(lines)
     data = {
@@ -139,5 +144,7 @@ def _report(planned: AttachPlan, source: str) -> Result:
         **heads,
         "mcp_allowlist": None if allowlist is None else list(allowlist),
         "mcp_allowlist_withdrawn": planned.allow.withdrawn,
+        "load_off": as_json(planned.load.add),
+        "load_back": as_json(planned.load.withdraw),
     }
     return Result(summary, data)
